@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flood Lab by Axiomyra</title>
+<meta name="description" content="A 3D valley, a storm and 40 homes. Build walls, make it rain and see where the water really goes.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#26215C;--panel:#3C3489;--ink:#EEEDFE;--soft:#CECBF6;--teal:#5DCAA5;--hot:#FF8A6B;--violet:#7F77DD}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.05rem/1.6 "Space Grotesk",system-ui,sans-serif}
+main{max-width:1200px;margin:auto;padding:24px 20px 56px}a{color:var(--teal)}
+.brand{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;min-height:44px}.brand svg{width:30px}
+h1{font:600 clamp(2.2rem,6vw,3.6rem)/1.05 Syne,system-ui,sans-serif;letter-spacing:-.02em;margin:16px 0 10px}h2{font:600 1.4rem/1.2 Syne,system-ui,sans-serif;margin:0 0 8px}
+.lead{max-width:60ch;color:var(--soft);margin:0 0 20px}.demo{display:grid;gap:28px;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+.scene{position:relative}canvas{width:100%;aspect-ratio:4/3;display:block;border-radius:14px;background:linear-gradient(#1D1949,#37307c);cursor:crosshair;touch-action:none}canvas.look{cursor:grab}canvas:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:860px){.demo{grid-template-columns:minmax(0,1fr)}canvas{aspect-ratio:1/1}}
+button,select{font:inherit;border-radius:10px;border:2px solid var(--violet);background:var(--bg);color:var(--ink);padding:9px 14px;min-height:46px}
+button{cursor:pointer}button:not(:disabled):hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:not-allowed}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button.main{background:var(--teal);border-color:var(--teal);color:#1B1745;font-weight:500}button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#1B1745}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}.row.tools{margin:14px 0 0}.wide{width:100%}label{display:block;margin:0 0 6px}select{width:100%;margin:0 0 14px}
+.big{font:600 2.6rem/1.1 Syne,system-ui,sans-serif;color:var(--teal);margin:0}.big.bad{color:var(--hot)}.small{color:var(--soft);margin:0 0 18px}
+.bar{height:8px;border-radius:4px;background:var(--panel);margin:0 0 18px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--teal)}
+.how{display:grid;gap:28px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:36px}.how p{margin:0;color:var(--soft)}footer{margin-top:40px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<a class="brand" href="https://www.axiomyra.workers.dev"><svg viewBox="10 10 80 82" aria-hidden="true"><path d="M16 84 50 18 84 84" fill="none" stroke="#EEEDFE" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="70" r="10" fill="#5DCAA5"/></svg>axiomyra</a>
+<h1>Flood Lab</h1>
+<p class="lead">A storm is coming and 40 homes are in the way. You have 600 metres of flood wall. Draw it on the land, start the storm and see where the water goes.</p>
+<div class="demo">
+<div class="scene"><canvas tabindex="0" role="img" aria-label="3D valley with a river and 40 homes. Use the arrow keys to turn the view, plus and minus to zoom."></canvas>
+<div class="row tools" role="group" aria-label="What dragging does"><button id="wall" aria-pressed="true">Draw wall</button><button id="rub" aria-pressed="false">Remove wall</button><button id="look" aria-pressed="false">Turn view</button><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">&minus;</button></div></div>
+<div>
+<label for="storm">Storm</label><select id="storm"></select>
+<div class="row"><button class="main wide" id="go">Start the storm</button><button id="again" disabled>Reset water</button><button id="clear" disabled>Clear walls</button><button class="wide" id="example">Show me one answer</button></div>
+<p class="big" id="n">0 of 40</p><p class="small">homes flooded</p>
+<div class="bar" aria-hidden="true"><i id="time"></i></div>
+<p class="small" id="used">Wall used: 0 of 600 metres</p>
+<p id="note" aria-live="polite">Drag on the land to draw a wall.</p>
+</div>
+</div>
+<div class="how"><div><h2>How it works</h2><p>The land is split into 16,384 squares, each 5 metres wide. Many times a second, the page works out how much water flows between neighbouring squares, using slope, depth and friction. Nothing is drawn in advance.</p></div><div><h2>The hard part</h2><p>A wall doesn't make water disappear. It sends it somewhere else. Protect one side of the river and the other side can get worse.</p></div><div><h2>What it isn't</h2><p>The valley, town and storms are made up. This is for learning, not for planning real flood defences or deciding whether a place is safe.</p></div></div>
+<footer>The code is free to use under the MIT licence: <a href="https://github.com/axiomyra/flood-lab">see it on GitHub</a>.</footer>
+</main>
+<script src="flood-lab.js"></script>
+<script src="flood-view.js"></script>
+<script>
+const $=s=>document.querySelector(s),F=FloodLab,cv=$('canvas'),world=F.valley(),sim=new F.Sim(world,'severe'),calm=matchMedia('(prefers-reduced-motion: reduce)').matches,SPEED=calm?90:45;
+let view,mode='wall',running=false,last=null,then=0,clock=0,dirty=true,results={};
+$('#storm').innerHTML=Object.entries(F.STORMS).map(([k,s])=>`<option value="${k}">${s.name}</option>`).join('');$('#storm').value='severe';
+try{view=new FloodView(cv,world);Object.assign(view.cam,{yaw:-.36,pitch:.78,dist:1230,x:0,y:-14,z:16})}catch(e){$('#note').textContent="This demo needs WebGL, which this browser has switched off or doesn't support.";document.querySelectorAll('button,select').forEach(b=>b.disabled=true)}
+const say=t=>$('#note').textContent=t;
+function panel(){const f=sim.flooded;$('#n').textContent=f+' of 40';$('#n').classList.toggle('bad',f>0);$('#time').style.width=Math.min(100,100*sim.time/F.TOTAL_TIME)+'%';$('#used').textContent=`Wall used: ${sim.wallMetres} of ${F.WALL_LIMIT} metres`;$('#go').textContent=sim.done?'Run it again':running?'Pause':sim.time?'Carry on':'Start the storm';$('#again').disabled=!sim.time;$('#clear').disabled=!sim.wallMetres;$('#storm').disabled=sim.time>0&&!sim.done}
+function fresh(){running=false;sim.reset();dirty=true;panel()}
+function finish(){running=false;const f=sim.flooded,bare=F.NO_WALL[sim.storm],side=world.houses.filter((h,i)=>h.left&&sim.worst[i]>=F.DEEP).length;say(!sim.wallMetres?`Without a wall, ${f} homes flooded. Can you do better?`:f===0?'Every home stayed dry. Try a bigger storm.':f<bare?`${f} homes flooded. Without a wall it was ${bare}.`+(side?` ${side} of them are across the river.`:''):f>bare?`${f} homes flooded. That's worse than no wall at all, which was ${bare}.`:`${f} homes flooded, the same as with no wall. Try another place.`);panel()}
+function tool(m){mode=m;['wall','rub','look'].forEach(k=>$('#'+k).setAttribute('aria-pressed',k===m));cv.classList.toggle('look',m==='look')}
+['wall','rub','look'].forEach(k=>$('#'+k).onclick=()=>tool(k));
+$('#go').onclick=()=>{if(sim.done)sim.reset();running=!running;say(running?'The storm is here. You can still build while it runs.':'Paused.');panel()};
+$('#again').onclick=()=>{fresh();say('The river is calm again. Your walls are still there.')};
+$('#clear').onclick=()=>{sim.clearWalls();dirty=true;panel();say('Walls removed.')};
+$('#storm').onchange=e=>{sim.setStorm(e.target.value);fresh();say(F.STORMS[sim.storm].name+' storm chosen.')};
+$('#example').onclick=()=>{sim.clearWalls();fresh();F.exampleWall(world).forEach((p,i,a)=>i&&sim.build(...a[i-1],...p));dirty=true;panel();say('This wall starts on the hill and follows the river past the town. Start the storm to test it.')};
+const zoom=k=>{view.cam.dist=Math.min(1700,Math.max(420,view.cam.dist*k))},turn=(a,b)=>{view.cam.yaw+=a;view.cam.pitch=Math.min(1.45,Math.max(.3,view.cam.pitch+b))};
+$('#in').onclick=()=>zoom(.85);$('#out').onclick=()=>zoom(1.18);
+const at=e=>{const r=cv.getBoundingClientRect();return view.pick((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
+let drag=null;
+function mark(p){if(!p||!last){last=p;if(!p)return}const add=mode==='wall',n=sim.build(last.x,last.y,p.x,p.y,add,Math.round(F.WALL_LIMIT/world.dx)-sim.wallMetres/world.dx);last=p;if(n){dirty=true;panel()}if(add&&sim.wallMetres>=F.WALL_LIMIT)say('That is all 600 metres. Remove some wall to build elsewhere.')}
+cv.onpointerdown=e=>{if(!view||drag)return;cv.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,look:mode==='look'||e.button===2};if(!drag.look){last=null;mark(at(e))}};
+cv.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;if(drag.look){turn(-(e.clientX-drag.x)*.006,(e.clientY-drag.y)*.005);drag.x=e.clientX;drag.y=e.clientY}else mark(at(e))};
+cv.onpointerup=cv.onpointercancel=e=>{if(drag&&drag.id===e.pointerId){drag=null;last=null}};cv.oncontextmenu=e=>e.preventDefault();
+cv.onkeydown=e=>{const k={ArrowLeft:()=>turn(.12,0),ArrowRight:()=>turn(-.12,0),ArrowUp:()=>turn(0,.08),ArrowDown:()=>turn(0,-.08),'+':()=>zoom(.88),'=':()=>zoom(.88),'-':()=>zoom(1.14)}[e.key];if(k&&view){k();e.preventDefault()}};
+function frame(now){const dt=Math.min(.25,(now-then)/1000);then=now;clock+=calm?0:dt;const d=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+if(running){const t0=performance.now(),end=Math.min(F.TOTAL_TIME,sim.time+dt*SPEED);while(sim.time<end&&performance.now()-t0<30)sim.step();if(sim.done)finish();else panel()}
+if(dirty){view.walls(sim.wall,F.WALL);dirty=false}view.homes(sim.worst,F.DEEP);view.flood(sim);const r=sim.time&&!sim.done?sim.raining():0;view.draw({time:clock,rain:calm?0:r,gloom:r*.75});requestAnimationFrame(frame)}
+if(view){panel();requestAnimationFrame(t=>{then=t;frame(t)})}
+</script>
+</body>
+</html>
