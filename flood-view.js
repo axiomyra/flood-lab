@@ -26,10 +26,11 @@
     `precision mediump float;varying float a;uniform float k;void main(){gl_FragColor=vec4(.86,.90,1.,.55*a*k);}`];
 
   class View {
-    constructor(canvas, world) {
+    constructor(canvas, world, look = {}) { // look: { colors, shade, light } changes the colours of the land and its light
+      Object.assign(C, Object.fromEntries(Object.entries(look.colors || {}).map(([k, h]) => [k, hex(h)])));
       const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: false }); if (!gl) throw new Error('WebGL is not available');
       this.cv = canvas; this.gl = gl; this.w = world; this.S = (world.N - 1) * world.dx; this.cam = { yaw: -0.5, pitch: 0.75, dist: 900, x: 10, z: 10, y: 10 }; this.big = gl.getExtension('OES_element_index_uint');
-      this.solid = this.program(SOLID, ['p', 'n', 'c']); this.water = this.program(WATER, ['p', 'w']); this.rain = this.program(RAIN, ['r']); this.buf = {};
+      this.solid = this.program(SOLID.map(t => t.replace('vec3(.42,.38,.72)', look.shade || 'vec3(.42,.38,.72)').replace('vec3(.62,.66,.86)', look.light || 'vec3(.62,.66,.86)')), ['p', 'n', 'c']); this.water = this.program(WATER, ['p', 'w']); this.rain = this.program(RAIN, ['r']); this.buf = {};
       const N = world.N, idx = new Uint16Array((N - 1) * (N - 1) * 6); let o = 0; for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) { const i = y * N + x; idx.set([i, i + N, i + 1, i + 1, i + N, i + N + 1], o); o += 6; } this.count = o; this.index = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.index); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       const drops = 1500, r = new Float32Array(drops * 8); for (let i = 0; i < drops; i++) { const a = Math.random(), b = Math.random(), c = Math.random(); r.set([a, b, c, 0, a, b, c, 1], i * 8); } this.set('rain', r); this.drops = drops * 2;
       this.wp = new Float32Array(N * N * 7); this.land(); this.homes(null); this.walls(null);
